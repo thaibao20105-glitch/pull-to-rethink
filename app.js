@@ -95,14 +95,27 @@ $("#startQuiz").onclick = () => {
 $("#qBack").onclick = () => { if (qi > 0) { qi--; ans.pop(); drawQ(); } };
 function drawQ() {
   const q = quizSet[qi];
-  $("#qBar").style.width = (qi / quizSet.length * 100) + "%";
+  const pct = Math.round(qi / quizSet.length * 100);
+  $("#qBar").style.width = pct + "%";
+  const pctEl = $("#qPct");
+  if (pctEl) pctEl.textContent = pct + "%";
   $("#qNum").textContent = `Question ${qi + 1} of ${quizSet.length} · ${R[q.type].name}`;
   $("#qBack").disabled = qi === 0;
   $("#qText").textContent = q.q;
+  const quizEl = $("#quiz");
+  quizEl.classList.remove("q-pop");
+  void quizEl.offsetWidth;
+  quizEl.classList.add("q-pop");
   $("#qOpts").innerHTML = "";
-  q.options.forEach(option => {
+  q.options.forEach((option, idx) => {
     const b = document.createElement("button");
-    b.className = "opt"; b.textContent = option.text;
+    b.className = "opt";
+    const numMatch = option.text.match(/^(\d+)\s*[—–-]\s*(.+)$/);
+    if (numMatch) {
+      b.innerHTML = `<span class="opt-num" translate="no">${escapeHTML(numMatch[1])}</span><span class="opt-label">${escapeHTML(numMatch[2])}</span>`;
+    } else {
+      b.innerHTML = `<span class="opt-num" translate="no">${5 - idx}</span><span class="opt-label">${escapeHTML(option.text)}</span>`;
+    }
     b.onclick = () => {
       ans[qi] = { type: q.type, score: option.score };
       track("quiz_answer", { q: qi + 1, type: q.type, score: option.score });
@@ -154,18 +167,35 @@ function radarChart(scores) {
 }
 function drawResult(key, scores = store.get("btl_scores", {})) {
   const r = R[key];
-  const scoreRows = FEEDS.map(group => `<div class="score-row"><span>${R[group.type].emoji} ${R[group.type].name}</span><b>${scoreLabel(scores[group.type] || 0)}</b></div>`).join("");
-  $("#result").innerHTML = `<div class="char"><div class="emoji">${r.emoji}</div>
-  <p class="section-kicker">Your strongest feed pattern</p><h2>${r.name}</h2>
-  <p>${r.description}</p><p><b>Your next step:</b> ${r.challengeIntro}</p>
+  const palette = { A:"#9b59c5", B:"#ef4444", C:"#10b981", D:"#f97316", E:"#f59e0b", F:"#65a30d", G:"#eab308" };
+  const scoreRows = FEEDS.map(group => {
+    const val = Number(scores[group.type] || 0);
+    const pct = Math.round(Math.max(0, Math.min(15, val)) / 15 * 100);
+    const sw = palette[group.type] || "#4f46e5";
+    const topClass = group.type === key ? " is-top" : "";
+    return `<div class="score-row${topClass}"><div class="score-top"><span>${R[group.type].emoji} ${R[group.type].name}</span><b translate="no">${scoreLabel(val)} · ${pct}%</b></div><div class="score-track"><i style="width:${pct}%;--sw:${sw}"></i></div></div>`;
+  }).join("");
+  $("#result").innerHTML = `<div class="char">
+  <div class="char-hero">
+    <div class="emoji">${r.emoji}</div>
+    <div class="char-hero-text">
+      <p class="section-kicker light">Your strongest feed pattern</p>
+      <h2>${r.name}</h2>
+      <p>${r.description}</p>
+      <div class="next-step-box"><b>Your next step:</b> ${r.challengeIntro}</div>
+    </div>
+  </div>
   <h3>Your 7 Deadly Sins profile</h3><p class="note">Each section shows how strongly that feed pattern appeared in your answers.</p>
   ${radarChart(scores)}
   <h3>Your feed-pattern scores</h3><div class="score-list">${scoreRows}</div>
   <p class="note">Each type was scored from 3 randomly selected questions (maximum 15 points). This is a reflection tool, not a diagnosis or a fixed label.</p>
-  <h3>3-Step Reset: choose the 3 helpful moves</h3><div class="reset">${r.acts.map((action, i) => `<label><input type="checkbox" value="${i}"> ${action}</label>`).join("")}</div>
-  <button class="btn" id="chk">Check my 3 moves</button><p id="chkOut" aria-live="polite"></p>
-  <div id="after" hidden><a class="btn" href="#challenge">Unlock My 7-Day Challenge</a></div>
-  <button class="btn ghost" id="share">Share My Result</button><button class="btn ghost" id="retake">Retake the Mirror</button>
+  <div class="reset-panel">
+    <h3>3-Step Reset: choose the 3 helpful moves</h3>
+    <div class="reset">${r.acts.map((action, i) => `<label><input type="checkbox" value="${i}"> ${action}</label>`).join("")}</div>
+    <button class="btn" id="chk">Check my 3 moves</button><p id="chkOut" aria-live="polite"></p>
+    <div id="after" hidden><a class="btn" href="#challenge">Unlock My 7-Day Challenge</a></div>
+  </div>
+  <div class="char-actions"><button class="btn ghost" id="share">Share My Result</button><button class="btn ghost" id="retake">Retake the Mirror</button></div>
   </div>`;
   $("#chk").onclick = () => {
     const picked = $$(".reset input:checked").map(input => +input.value);
@@ -195,21 +225,51 @@ function drawLink() {
   $("#challengeProgress").hidden = false;
   $("#cLink").innerHTML = `<span class="emoji">${R[key].emoji}</span><div><b>Your plan: ${R[key].name}.</b> ${R[key].challengeIntro} <a href="#mirror">See your result</a></div>`;
 }
+function syncHeroStreak(done, unlocked) {
+  const countEl = $("#heroStreakCount");
+  const barEl = $("#heroStreakBar");
+  const nodes = $$("#heroStreakNodes .sn");
+  if (countEl) countEl.textContent = `${done}/7`;
+  if (barEl) barEl.style.width = (done / 7 * 100) + "%";
+  nodes.forEach((node, idx) => {
+    const n = idx + 1;
+    const isFin = !!st[n];
+    const isActive = unlocked && !isFin && n === done + 1;
+    node.classList.toggle("is-done", isFin);
+    node.classList.toggle("is-active", isActive);
+    node.textContent = isFin ? "✓" : String(n);
+  });
+}
 function drawDays() {
   drawLink(); drawAmb();
   const key = loopKey();
+  const done = Object.keys(st).filter(day => /^[1-7]$/.test(day) && Array.isArray(st[day])).length;
+  syncHeroStreak(key ? done : 0, !!key);
   if (!key) return;
   const days = CHALLENGES[key];
-  const done = Object.keys(st).filter(day => /^[1-7]$/.test(day) && Array.isArray(st[day])).length;
   $("#cBar").style.width = done / 7 * 100 + "%";
   $("#cCount").textContent = `${done}/7 Days Completed`;
+  const rail = $("#cSteps");
+  if (rail) {
+    rail.innerHTML = Array.from({ length: 7 }, (_, idx) => {
+      const n = idx + 1;
+      const isFin = !!st[n];
+      const isCur = !isFin && n === done + 1;
+      return `<span class="ms-dot${isFin ? " is-done" : ""}${isCur ? " is-active" : ""}">${isFin ? "✓" : "D" + n}</span>`;
+    }).join("");
+  }
   $("#cDone").hidden = done < 7;
   $("#days").innerHTML = "";
   days.forEach((day, i) => {
     const n = i + 1, finished = st[n], locked = !finished && n > done + 1;
     const el = document.createElement("div");
     el.className = "day" + (finished ? " fin" : "") + (locked ? " lock" : "") + (n === 1 || n === 4 ? " focus" : "");
-    el.innerHTML = `<h3>Day ${n}: ${day.t}${finished ? " ✓" : ""}</h3><p>${day.a}</p>` +
+    const statusPill = finished
+      ? `<span class="day-status st-done">Completed ✓</span>`
+      : locked
+        ? `<span class="day-status st-lock">Locked</span>`
+        : `<span class="day-status st-open">Ready</span>`;
+    el.innerHTML = `<div class="day-head"><span class="day-badge" translate="no">DAY 0${n}</span>${statusPill}</div><h3>Day ${n}: ${day.t}${finished ? " ✓" : ""}</h3><p>${day.a}</p>` +
       (locked ? "<p class='note'>Unlocks after the previous day.</p>" : day.qs.map((q, j) => `<fieldset><legend>${q[0]}</legend>${q[1].map(option => `<label><input type="radio" name="d${n}q${j}" value="${option}" ${finished && finished[j] === option ? "checked" : ""} ${finished ? "disabled" : ""}> ${option}</label>`).join("")}</fieldset>`).join("") +
       (finished ? "" : `<button class="btn">Mark Day ${n} done</button>`));
     const button = $("button", el);
@@ -321,7 +381,7 @@ $$("[data-reset]").forEach(btn => btn.addEventListener("click", () => {
 /* Confetti for small wins: quiz result, passing the Reset, finishing Day 7 */
 function confetti(n = 40) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const cols = ["#5267f5", "#d7f36a", "#ff806d", "#7cdec0", "#ffe28a"];
+  const cols = ["#4f46e5", "#0ea5e9", "#c8ff57", "#fb7185", "#8b5cf6"];
   for (let i = 0; i < n; i++) {
     const c = document.createElement("i");
     c.className = "confetti";
@@ -330,3 +390,197 @@ function confetti(n = 40) {
     setTimeout(() => c.remove(), 4300);
   }
 }
+
+/* ===== Interactive 3D Tilt, Specular Glare & 3D Flip Cards ===== */
+(() => {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const touch = window.matchMedia("(hover: none)");
+
+  // Upgrade .flip buttons to genuine 3D two-sided cards while keeping text nodes intact for i18n
+  $$(".flip").forEach(card => {
+    if (card.querySelector(".flip-inner")) return;
+    const title = card.querySelector("b");
+    const front = card.querySelector(".front");
+    const back = card.querySelector(".back");
+    if (!title || !front || !back) return;
+
+    const inner = document.createElement("span");
+    inner.className = "flip-inner";
+
+    const frontFace = document.createElement("span");
+    frontFace.className = "flip-face flip-front";
+    frontFace.append(title, front);
+
+    const backFace = document.createElement("span");
+    backFace.className = "flip-face flip-back";
+    const backTitle = document.createElement("b");
+    backTitle.className = "flip-back-title";
+    backTitle.textContent = title.textContent;
+    backFace.append(backTitle, back);
+
+    new MutationObserver(() => {
+      backTitle.textContent = title.textContent;
+    }).observe(title, { childList: true, characterData: true, subtree: true });
+
+    inner.append(frontFace, backFace);
+    card.append(inner);
+  });
+
+  if (reduced.matches || touch.matches) return;
+
+  function attach3DTilt(el, maxDeg = 5, scale = 1.01) {
+    if (!el || el.dataset.tiltReady) return;
+    el.dataset.tiltReady = "1";
+    let raf = null;
+    el.addEventListener("pointermove", e => {
+      const rect = el.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
+      const rx = ((0.5 - py) * maxDeg * 2).toFixed(2);
+      const ry = ((px - 0.5) * maxDeg * 2).toFixed(2);
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.setProperty("--rx", rx + "deg");
+        el.style.setProperty("--ry", ry + "deg");
+        el.style.setProperty("--mx", (px * 100).toFixed(1) + "%");
+        el.style.setProperty("--my", (py * 100).toFixed(1) + "%");
+        el.style.setProperty("--tz", scale);
+      });
+    });
+    el.addEventListener("pointerleave", () => {
+      if (raf) cancelAnimationFrame(raf);
+      el.style.removeProperty("--rx");
+      el.style.removeProperty("--ry");
+      el.style.removeProperty("--tz");
+    });
+  }
+
+  // 3D stage pointer interaction for Home Hero & all Tab Heroes (Mirror, Challenge, Action)
+  $$(".hero, .tab-hero").forEach(banner => {
+    const stage = $(".phone-stage, .visual-stage", banner);
+    if (!stage) return;
+    let heroRaf = null;
+    banner.addEventListener("pointermove", e => {
+      const rect = banner.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width - 0.5;
+      const py = (e.clientY - rect.top) / rect.height - 0.5;
+      if (heroRaf) cancelAnimationFrame(heroRaf);
+      heroRaf = requestAnimationFrame(() => {
+        stage.style.setProperty("--hrx", (-py * 15).toFixed(2) + "deg");
+        stage.style.setProperty("--hry", (px * 20).toFixed(2) + "deg");
+        banner.style.setProperty("--mx", ((px + 0.5) * 100).toFixed(1) + "%");
+        banner.style.setProperty("--my", ((py + 0.5) * 100).toFixed(1) + "%");
+      });
+    });
+    banner.addEventListener("pointerleave", () => {
+      if (heroRaf) cancelAnimationFrame(heroRaf);
+      stage.style.removeProperty("--hrx");
+      stage.style.removeProperty("--hry");
+    });
+  });
+
+  $$(".stat, .radar-wrap, .mv-card, .hotline-card").forEach(el => attach3DTilt(el, 4.5, 1.01));
+  const resultBox = $("#result");
+  if (resultBox) {
+    new MutationObserver(() => {
+      $$(".radar-wrap", resultBox).forEach(el => attach3DTilt(el, 4, 1.008));
+    }).observe(resultBox, { childList: true, subtree: true });
+  }
+})();
+
+
+/* ===== Scroll-Triggered Percentage Count-Up Animation ===== */
+(() => {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const statNumbers = $$(".band .stat strong");
+  if (!statNumbers.length) return;
+
+  // Parse each stat strong text into static text and numeric percentage tokens
+  const items = statNumbers.map(el => {
+    el.setAttribute("translate", "no");
+    const raw = el.textContent.trim();
+    const parts = [];
+    const regex = /(\d+(?:\.\d+)?)(%)/g;
+    let lastIndex = 0;
+    let match;
+    while ((match = regex.exec(raw)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push({ type: "text", value: raw.slice(lastIndex, match.index) });
+      }
+      const numStr = match[1];
+      const decimals = numStr.includes(".") ? numStr.split(".")[1].length : 0;
+      parts.push({
+        type: "num",
+        target: parseFloat(numStr),
+        decimals,
+        suffix: match[2]
+      });
+      lastIndex = regex.lastIndex;
+    }
+    if (lastIndex < raw.length) {
+      parts.push({ type: "text", value: raw.slice(lastIndex) });
+    }
+    return { el, raw, parts, hasNums: parts.some(p => p.type === "num"), animated: false };
+  }).filter(item => item.hasNums);
+
+  function renderProgress(item, progress) {
+    item.el.textContent = item.parts.map(p => {
+      if (p.type === "text") return p.value;
+      const val = p.target * progress;
+      return (p.decimals > 0 ? val.toFixed(p.decimals) : Math.round(val)) + p.suffix;
+    }).join("");
+  }
+
+  function animateItem(item, delay = 0) {
+    if (item.animated) return;
+    item.animated = true;
+    const duration = 1400;
+    const start = performance.now() + delay;
+
+    function tick(now) {
+      if (now < start) {
+        requestAnimationFrame(tick);
+        return;
+      }
+      const elapsed = now - start;
+      const t = Math.min(1, elapsed / duration);
+      // Smooth easeOutQuart deceleration
+      const eased = 1 - Math.pow(1 - t, 4);
+      renderProgress(item, eased);
+      if (t < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        item.el.textContent = item.raw;
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  if (reduced.matches || !("IntersectionObserver" in window)) {
+    return;
+  }
+
+  // Initialize to 0% before scrolling into view
+  items.forEach(item => renderProgress(item, 0));
+
+  const observer = new IntersectionObserver(entries => {
+    let stagger = 0;
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const item = items.find(i => i.el.closest(".stat") === entry.target);
+      if (item && !item.animated) {
+        animateItem(item, stagger * 90);
+        stagger++;
+        observer.unobserve(entry.target);
+      }
+    });
+  }, {
+    threshold: 0.25,
+    rootMargin: "0px 0px -40px 0px"
+  });
+
+  items.forEach(item => {
+    const card = item.el.closest(".stat");
+    if (card) observer.observe(card);
+  });
+})();

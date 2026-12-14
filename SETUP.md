@@ -15,9 +15,9 @@ Open the folder in Visual Studio Code and use Live Server. Do not open the HTML 
 ## Languages
 The first visit opens a chooser for English, Vietnamese, Simplified Chinese and Traditional Chinese. A globe button remains at the bottom-right for later changes. The selected language is saved in that browser.
 
-Translation uses Google's website translation widget, loaded invisibly by `i18n.js`. It translates the whole page, including quiz questions, results and challenge days that appear after the page loads. The project name stays untranslated. Switching back to English reloads the page. Translation needs an internet connection; if the service cannot be reached, the page stays in English and a message appears.
+Public website text is translated through Google's public translation endpoint, one text item at a time with caching and limited parallel requests. This avoids the fragile marker-based batching used in the earlier version. Translation needs an internet connection and the public endpoint can still be rate-limited or unavailable. The language chooser closes immediately after selection and never blocks the site. Any text that fails to translate remains readable in English; reopen the globe to retry.
 
-Text typed into the application form is not translated or sent to the translation service.
+Form values and application details are excluded from translation requests. Only public page text and interface labels are sent to the translation service.
 
 ## Layout
 The main page and hero use centred max-width containers with responsive side padding. Quiz result and challenge content generated after page load is watched and translated as it appears.

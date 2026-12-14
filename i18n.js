@@ -1,7 +1,5 @@
-/* Pull to Rethink — language layer.
-   Uses Google's website translation widget (hidden) so the WHOLE page is translated,
-   including quiz questions, results and challenge days that appear after page load.
-   Form values typed by the visitor are not translated or sent. */
+/* Pull to Rethink — resilient multilingual layer.
+   Translates public page copy only. Form values and application data are never sent. */
 (() => {
   "use strict";
 
@@ -12,48 +10,34 @@
     { code: "zh-TW", native: "繁體中文", flag: "🇹🇼" }
   ];
   const STORAGE_KEY = "ptr_language";
+  const textOriginals = new WeakMap();
+  const attrOriginals = new WeakMap();
   let activeLanguage = safeGet(STORAGE_KEY);
-  if (!LANGS.some(x => x.code === activeLanguage)) activeLanguage = "";
+  let observer = null;
+  let translating = false;
+  let queued = false;
+  let lastFailed = 0;
 
-  function safeGet(key) { try { return localStorage.getItem(key) || ""; } catch { return ""; } }
-  function safeSet(key, value) { try { localStorage.setItem(key, value); } catch {} }
-
-  /* ---------- Google translate cookie helpers ---------- */
-  function setTransCookie(lang) {
-    document.cookie = "googtrans=/en/" + lang + "; path=/";
+  function safeGet(key) {
+    try { return localStorage.getItem(key) || ""; } catch { return ""; }
   }
-  function clearTransCookie() {
-    const past = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
-    document.cookie = past;
-    const host = location.hostname;
-    if (host) {
-      document.cookie = past + "; domain=" + host;
-      document.cookie = past + "; domain=." + host;
-    }
+  function safeSet(key, value) {
+    try { localStorage.setItem(key, value); } catch {}
   }
-  function hasTransCookie() { return /(?:^|;\s*)googtrans=\/en\/[^;]+/.test(document.cookie); }
+  function cacheKey(lang, source) {
+    let hash = 2166136261;
+    for (let i = 0; i < source.length; i++) hash = Math.imul(hash ^ source.charCodeAt(i), 16777619);
+    return `ptr_tr_${lang}_${(hash >>> 0).toString(36)}`;
+  }
+  function cached(lang, source) {
+    try { return localStorage.getItem(cacheKey(lang, source)); } catch { return null; }
+  }
+  function saveCache(lang, source, value) {
+    try { localStorage.setItem(cacheKey(lang, source), value); } catch {}
+  }
 
-  /* Keep the cookie in step with the saved choice BEFORE the widget loads,
-     so a returning visitor gets the page translated automatically. */
-  if (activeLanguage && activeLanguage !== "en") setTransCookie(activeLanguage);
-  else clearTransCookie();
-
-  /* ---------- Keep brand name and our own UI out of translation ---------- */
-  document.querySelectorAll("[data-name]").forEach(el => {
-    el.setAttribute("translate", "no");
-    el.classList.add("notranslate");
-  });
-
-  /* ---------- Styles ---------- */
   const style = document.createElement("style");
   style.textContent = `
-    /* hide Google's own banner/toolbar */
-    body > .skiptranslate, iframe.goog-te-banner-frame, .goog-te-banner-frame.skiptranslate{display:none!important}
-    body{top:0!important;position:static!important}
-    #goog-gt-tt,.goog-tooltip,.goog-tooltip:hover{display:none!important}
-    .goog-text-highlight{background:none!important;box-shadow:none!important}
-    #ptr_google_translate{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}
-
     .ptr-language-button{position:fixed;right:24px;bottom:24px;z-index:1000;width:60px;height:60px;border:0;border-radius:50%;background:#14213d;color:#fff;box-shadow:0 8px 24px rgba(20,33,61,.25);font-size:26px;cursor:pointer;display:grid;place-items:center}
     .ptr-language-button:hover{transform:translateY(-2px)}
     .ptr-language-button:focus-visible,.ptr-language-choice:focus-visible{outline:3px solid #ff806d;outline-offset:3px}
@@ -73,10 +57,8 @@
   `;
   document.head.append(style);
 
-  /* ---------- Picker UI ---------- */
   const overlay = document.createElement("div");
-  overlay.className = "ptr-language-overlay ptr-language-ui notranslate";
-  overlay.setAttribute("translate", "no");
+  overlay.className = "ptr-language-overlay ptr-language-ui";
   overlay.hidden = true;
   overlay.innerHTML = `
     <section class="ptr-language-dialog" role="dialog" aria-modal="true" aria-labelledby="ptrLangTitle">
@@ -90,8 +72,7 @@
   document.body.append(overlay);
 
   const button = document.createElement("button");
-  button.className = "ptr-language-button ptr-language-ui notranslate";
-  button.setAttribute("translate", "no");
+  button.className = "ptr-language-button ptr-language-ui";
   button.type = "button";
   button.title = "Change language";
   button.setAttribute("aria-label", "Change language");
@@ -99,29 +80,22 @@
   document.body.append(button);
 
   const toast = document.createElement("div");
-  toast.className = "ptr-language-toast ptr-language-ui notranslate";
-  toast.setAttribute("translate", "no");
+  toast.className = "ptr-language-toast ptr-language-ui";
   toast.hidden = true;
   toast.setAttribute("role", "status");
   toast.setAttribute("aria-live", "polite");
   document.body.append(toast);
 
-  const holder = document.createElement("div");
-  holder.id = "ptr_google_translate";
-  holder.className = "notranslate";
-  holder.setAttribute("translate", "no");
-  document.body.append(holder);
-
   const status = overlay.querySelector("#ptrLangStatus");
   let toastTimer = null;
-  function showToast(message, ms = 5000) {
+  function showToast(message) {
     toast.textContent = message;
     toast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.hidden = true; }, ms);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 6500);
   }
   function openPicker() {
-    status.textContent = "Choose a language.";
+    status.textContent = "Choose a language. The page will remain usable while text loads.";
     overlay.hidden = false;
     const selected = overlay.querySelector(`[data-lang="${activeLanguage || "en"}"]`);
     if (selected) selected.focus();
@@ -137,63 +111,184 @@
     if (event.key === "Escape" && !overlay.hidden) closePicker();
   });
 
-  /* ---------- Load the translation widget ---------- */
-  let widgetFailed = false;
-  window.ptrTranslateInit = function () {
-    try {
-      new google.translate.TranslateElement({
-        pageLanguage: "en",
-        includedLanguages: "vi,zh-CN,zh-TW",
-        autoDisplay: false
-      }, "ptr_google_translate");
-    } catch (error) {
-      widgetFailed = true;
-      console.warn("Translation widget failed to start:", error);
-    }
-  };
-  const script = document.createElement("script");
-  script.src = "https://translate.google.com/translate_a/element.js?cb=ptrTranslateInit";
-  script.async = true;
-  script.onerror = () => { widgetFailed = true; };
-  document.head.append(script);
-
-  function waitForCombo(timeoutMs = 15000) {
-    return new Promise(resolve => {
-      const start = Date.now();
-      (function check() {
-        const combo = document.querySelector("select.goog-te-combo");
-        if (combo && combo.options.length > 1) return resolve(combo);
-        if (widgetFailed || Date.now() - start > timeoutMs) return resolve(null);
-        setTimeout(check, 250);
-      })();
+  function getTextNodes(root = document.body) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const el = node.parentElement;
+        if (!el || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        if (el.closest("script,style,noscript,.ptr-language-ui,[data-name],[translate='no'],input,textarea,select,option")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
     });
+    const result = [];
+    while (walker.nextNode()) result.push(walker.currentNode);
+    return result;
+  }
+
+  function getAttributes() {
+    const records = [];
+    document.querySelectorAll("input,textarea,button,a,img,[title],[aria-label]").forEach(el => {
+      if (el.closest(".ptr-language-ui,[data-name]")) return;
+      ["placeholder", "title", "aria-label", "alt"].forEach(attr => {
+        if (!el.hasAttribute(attr) || !el.getAttribute(attr).trim()) return;
+        let originals = attrOriginals.get(el);
+        if (!originals) { originals = {}; attrOriginals.set(el, originals); }
+        if (!(attr in originals)) originals[attr] = el.getAttribute(attr);
+        records.push({ el, attr, original: originals[attr] });
+      });
+    });
+    return records;
+  }
+
+  async function translateOne(source, lang) {
+    const hit = cached(lang, source);
+    if (hit !== null && hit !== "") return hit;
+
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=" +
+      encodeURIComponent(lang) + "&dt=t&q=" + encodeURIComponent(source);
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch(url, { signal: controller.signal, mode: "cors" });
+        if (!response.ok) throw new Error(`Translation service returned ${response.status}`);
+        const json = await response.json();
+        const result = (json[0] || []).map(part => part && part[0] || "").join("").trim();
+        if (!result) throw new Error("Empty translation");
+        saveCache(lang, source, result);
+        return result;
+      } catch (error) {
+        lastError = error;
+        if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 450));
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    throw lastError || new Error("Translation failed");
+  }
+
+  async function mapLimit(items, limit, worker) {
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (cursor < items.length) {
+        const index = cursor++;
+        await worker(items[index], index);
+      }
+    });
+    await Promise.all(workers);
+  }
+
+  function withSpacing(original, translated) {
+    const leading = (original.match(/^\s*/) || [""])[0];
+    const trailing = (original.match(/\s*$/) || [""])[0];
+    return leading + translated.trim() + trailing;
+  }
+
+  async function translateRecords(nodes, attrs, lang) {
+    let failures = 0;
+    const jobs = [];
+    nodes.forEach(node => {
+      if (!textOriginals.has(node)) textOriginals.set(node, node.nodeValue);
+      jobs.push({ kind: "text", node, original: textOriginals.get(node) });
+    });
+    attrs.forEach(item => jobs.push({ kind: "attr", ...item }));
+
+    await mapLimit(jobs, 3, async job => {
+      try {
+        const translated = await translateOne(job.original.trim(), lang);
+        if (job.kind === "text" && job.node.isConnected) {
+          job.node.nodeValue = withSpacing(job.original, translated);
+        } else if (job.kind === "attr" && job.el.isConnected) {
+          job.el.setAttribute(job.attr, translated);
+        }
+      } catch (error) {
+        failures++;
+        console.warn("Translation skipped for one text segment:", error);
+      }
+    });
+    return { total: jobs.length, failures };
+  }
+
+  async function applyLanguage(lang) {
+    if (!LANGS.some(x => x.code === lang)) return;
+    activeLanguage = lang;
+    safeSet(STORAGE_KEY, lang);
+    document.documentElement.lang = lang;
+    closePicker(); // Never trap a visitor in the chooser if the service is slow or unavailable.
+
+    if (observer) observer.disconnect();
+    translating = true;
+    button.disabled = true;
+    button.textContent = "…";
+    const nodes = getTextNodes();
+    const attrs = getAttributes();
+
+    try {
+      if (lang === "en") {
+        nodes.forEach(node => {
+          if (textOriginals.has(node)) node.nodeValue = textOriginals.get(node);
+        });
+        attrs.forEach(item => item.el.setAttribute(item.attr, item.original));
+        showToast("Language set to English.");
+      } else {
+        const result = await translateRecords(nodes, attrs, lang);
+        const label = LANGS.find(x => x.code === lang).native;
+        if (result.failures) {
+          lastFailed = result.failures;
+          showToast(`${label}: translated ${result.total - result.failures} of ${result.total} text items. Some items may remain in English; reopen 🌐 to retry.`);
+        } else {
+          lastFailed = 0;
+          showToast(`${label} selected. Website text translated.`);
+        }
+      }
+    } finally {
+      translating = false;
+      button.disabled = false;
+      button.textContent = "🌐";
+      if (observer) observer.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   async function chooseLanguage(lang) {
-    if (!LANGS.some(x => x.code === lang)) return;
-    const wasTranslated = hasTransCookie();
+    // Selection is saved and the modal closes before any network request starts.
     activeLanguage = lang;
     safeSet(STORAGE_KEY, lang);
+    document.documentElement.lang = lang;
     closePicker();
-
-    if (lang === "en") {
-      clearTransCookie();
-      if (wasTranslated) location.reload();   // reload restores the original English text
-      else showToast("Language set to English.");
-      return;
-    }
-
-    setTransCookie(lang);
-    showToast("Translating the page…", 8000);
-    const combo = await waitForCombo();
-    if (!combo) {
-      showToast("Translation service could not be reached. Check your internet connection and try again.", 7000);
-      return;
-    }
-    combo.value = lang;
-    combo.dispatchEvent(new Event("change"));
-    showToast("Done. The whole page is now translated.");
+    await applyLanguage(lang);
   }
 
-  if (!activeLanguage) openPicker();
+  async function translateNewContent() {
+    if (queued || translating || !activeLanguage || activeLanguage === "en") return;
+    queued = true;
+    queueMicrotask(async () => {
+      queued = false;
+      if (translating || !activeLanguage || activeLanguage === "en") return;
+      const nodes = getTextNodes().filter(node => !textOriginals.has(node));
+      const attrs = getAttributes().filter(item => {
+        const old = attrOriginals.get(item.el);
+        return old && old[item.attr] === item.original && item.el.getAttribute(item.attr) === item.original;
+      });
+      if (!nodes.length && !attrs.length) return;
+      translating = true;
+      if (observer) observer.disconnect();
+      try {
+        const result = await translateRecords(nodes, attrs, activeLanguage);
+        if (result.failures) showToast(`Some new text could not be translated (${result.failures} items). Reopen 🌐 to retry.`);
+      } finally {
+        translating = false;
+        if (observer) observer.observe(document.body, { childList: true, subtree: true });
+      }
+    });
+  }
+
+  observer = new MutationObserver(translateNewContent);
+  const saved = LANGS.some(x => x.code === activeLanguage) ? activeLanguage : "";
+  if (saved) {
+    applyLanguage(saved);
+  } else {
+    openPicker();
+  }
+  observer.observe(document.body, { childList: true, subtree: true });
 })();

@@ -1,10 +1,12 @@
 // Algorithm Mirror: seven feed patterns inspired by the seven deadly sins.
+// Includes both direct-scored questions (5 -> 5 pts) and reverse-scored questions (5 -> 1 pt).
 const FEEDS = [
   {
     "type": "A",
     "items": [
       {
         "q": "After telling yourself you will watch only one video, what usually happens during your next scroll session?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -30,6 +32,7 @@ const FEEDS = [
       },
       {
         "q": "When a recommended meme or trend appears while you are doing homework, how likely are you to switch to it immediately?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -55,6 +58,7 @@ const FEEDS = [
       },
       {
         "q": "Which situation most often makes you open a short-video app: waiting for someone, avoiding a task, feeling bored, or having a planned reason?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -80,6 +84,7 @@ const FEEDS = [
       },
       {
         "q": "How often does the 'next video' autoplay keep you on the app past the time you intended to stop?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -105,6 +110,7 @@ const FEEDS = [
       },
       {
         "q": "If you close an app and have a spare minute, how often do you reopen it without deciding what you want to watch?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -127,6 +133,58 @@ const FEEDS = [
             "score": 1
           }
         ]
+      },
+      {
+        "q": "Before opening a short-video app, how often do you decide in advance what you want to watch or how long you will stay?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "q": "When a time limit or natural break comes up, how often do you close the app right away without scrolling 'just one more' video?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
       }
     ]
   },
@@ -135,6 +193,7 @@ const FEEDS = [
     "items": [
       {
         "q": "When a romantic edit appears, how likely are you to watch it again or read the comments to see how others react?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -160,6 +219,7 @@ const FEEDS = [
       },
       {
         "q": "After watching a sad relationship story or breakup podcast, how often does its mood stay with you after you leave the app?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -185,6 +245,7 @@ const FEEDS = [
       },
       {
         "q": "What most often makes you follow a relationship-focused creator: their advice, their personal story, their appearance, or the drama?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -210,6 +271,7 @@ const FEEDS = [
       },
       {
         "q": "How often do you compare your own relationships or experiences with the couples and stories shown in your feed?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -235,6 +297,7 @@ const FEEDS = [
       },
       {
         "q": "When a creator describes an ideal relationship, how often do you treat their views as a guide for what a real relationship should be?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -257,6 +320,58 @@ const FEEDS = [
             "score": 1
           }
         ]
+      },
+      {
+        "q": "When watching romantic edits or relationship advice online, how often do you remind yourself that posts show staged or selected moments rather than real life?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "q": "When relationship drama or sad breakup clips start affecting your mood, how often do you scroll past or mute them to protect your peace of mind?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
       }
     ]
   },
@@ -265,6 +380,7 @@ const FEEDS = [
     "items": [
       {
         "q": "When someone posts an award or achievement, how likely are you to open their profile to see what else they have accomplished?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -290,6 +406,7 @@ const FEEDS = [
       },
       {
         "q": "Before sharing your own achievement online, how often do you think about the photo, caption or wording that will make it look impressive?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -315,6 +432,7 @@ const FEEDS = [
       },
       {
         "q": "How much do likes, comments or views affect how satisfied you feel after posting something you are proud of?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -340,6 +458,7 @@ const FEEDS = [
       },
       {
         "q": "When you see someone showing expensive items or a luxury lifestyle, how often do you look up the brands or prices?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -365,6 +484,7 @@ const FEEDS = [
       },
       {
         "q": "How often do you choose what to post based on whether it will make you appear successful to other people?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -387,6 +507,58 @@ const FEEDS = [
             "score": 1
           }
         ]
+      },
+      {
+        "q": "When you accomplish something you are proud of, how often do you feel genuinely satisfied even if you never post about it online?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "q": "After sharing a post, how often do you go about your day without checking how many likes, views or reactions it receives?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
       }
     ]
   },
@@ -395,6 +567,7 @@ const FEEDS = [
     "items": [
       {
         "q": "After watching a comeback or revenge-motivation video, how often do you feel pressure to prove someone wrong?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -420,6 +593,7 @@ const FEEDS = [
       },
       {
         "q": "When a creator makes a bold claim in a debate, how likely are you to open the comments and follow the argument?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -445,6 +619,7 @@ const FEEDS = [
       },
       {
         "q": "How often do aggressive motivational videos make ordinary progress feel too slow or not good enough?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -470,6 +645,7 @@ const FEEDS = [
       },
       {
         "q": "If a post criticises a group or opinion you care about, how likely are you to react before checking the full context?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -495,6 +671,7 @@ const FEEDS = [
       },
       {
         "q": "Which type of intense content are you most likely to replay: competition clips, arguments, revenge stories or 'prove them wrong' speeches?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -517,6 +694,58 @@ const FEEDS = [
             "score": 1
           }
         ]
+      },
+      {
+        "q": "When a heated argument or provocative post appears in your feed, how often do you scroll past calmly without joining the conflict?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "q": "Instead of relying on anger or 'prove them wrong' clips, how often do you stay motivated through steady, realistic daily habits?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
       }
     ]
   },
@@ -525,6 +754,7 @@ const FEEDS = [
     "items": [
       {
         "q": "When a mukbang appears in your feed, what usually keeps you watching: the amount of food, the creator's reactions, the sounds or the conversation?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -550,6 +780,7 @@ const FEEDS = [
       },
       {
         "q": "How often do you save restaurant reviews or food recommendations with the intention of trying them later?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -575,6 +806,7 @@ const FEEDS = [
       },
       {
         "q": "When you watch a recipe video, how likely are you to pause, save it or try making the dish yourself?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -600,6 +832,7 @@ const FEEDS = [
       },
       {
         "q": "How often do unusual food combinations or eating challenges make you watch until the final result?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -625,6 +858,7 @@ const FEEDS = [
       },
       {
         "q": "After finding a food review that answers your question, how often do you continue watching similar reviews anyway?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -647,6 +881,58 @@ const FEEDS = [
             "score": 1
           }
         ]
+      },
+      {
+        "q": "Once you find the recipe or food recommendation you were looking for, how often do you close the app instead of continuing to binge food videos?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "q": "When extreme mukbangs or over-the-top eating challenges appear in your feed, how often do you skip them in favor of practical cooking or non-food interests?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
       }
     ]
   },
@@ -655,6 +941,7 @@ const FEEDS = [
     "items": [
       {
         "q": "When you see a beauty or fashion post, how often do you inspect the details and compare them with your own style?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -680,6 +967,7 @@ const FEEDS = [
       },
       {
         "q": "After viewing someone's travel or luxury photos, how often do you feel your own weekend or daily life seems less exciting?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -705,6 +993,7 @@ const FEEDS = [
       },
       {
         "q": "When a classmate or creator shares an achievement, how often do you measure your own progress against theirs?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -730,6 +1019,7 @@ const FEEDS = [
       },
       {
         "q": "How often do you revisit an account because you want to see whether that person has bought, achieved or experienced something new?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -755,6 +1045,7 @@ const FEEDS = [
       },
       {
         "q": "When you see a highly edited photo, how often do you forget that it may not show the person's everyday life?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -777,6 +1068,58 @@ const FEEDS = [
             "score": 1
           }
         ]
+      },
+      {
+        "q": "When viewing polished beauty, travel or luxury posts, how often do you keep in mind that editing and filters hide everyday reality?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "q": "After seeing other people's highlight reels online, how often do you still feel grounded and appreciative of your own life and pace?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
+            "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
       }
     ]
   },
@@ -785,6 +1128,7 @@ const FEEDS = [
     "items": [
       {
         "q": "When a video promises a simple way to earn money, how often do you watch to find out whether the method sounds realistic?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -810,6 +1154,7 @@ const FEEDS = [
       },
       {
         "q": "How often do you save business or investing videos because you hope to use the advice in the future?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -835,6 +1180,7 @@ const FEEDS = [
       },
       {
         "q": "When a creator shows an expensive purchase, how likely are you to search for its price or find out how they paid for it?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -860,6 +1206,7 @@ const FEEDS = [
       },
       {
         "q": "How often do stories about overnight business success make you overlook the time, risks or effort that may be involved?",
+        "reverse": false,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
@@ -885,14 +1232,15 @@ const FEEDS = [
       },
       {
         "q": "Before trusting a money-making tip online, how often do you check who created it and whether the claims are supported?",
+        "reverse": true,
         "options": [
           {
             "text": "5 — Almost always / strongly describes me",
-            "score": 5
+            "score": 1
           },
           {
             "text": "4 — Often / mostly describes me",
-            "score": 4
+            "score": 2
           },
           {
             "text": "3 — Sometimes / partly describes me",
@@ -900,11 +1248,37 @@ const FEEDS = [
           },
           {
             "text": "2 — Rarely / slightly describes me",
-            "score": 2
+            "score": 4
           },
           {
             "text": "1 — Never / does not describe me",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "q": "When a video promises fast profits or overnight business success, how often do you stay skeptical and look for hidden risks instead of buying into the hype?",
+        "reverse": true,
+        "options": [
+          {
+            "text": "5 — Almost always / strongly describes me",
             "score": 1
+          },
+          {
+            "text": "4 — Often / mostly describes me",
+            "score": 2
+          },
+          {
+            "text": "3 — Sometimes / partly describes me",
+            "score": 3
+          },
+          {
+            "text": "2 — Rarely / slightly describes me",
+            "score": 4
+          },
+          {
+            "text": "1 — Never / does not describe me",
+            "score": 5
           }
         ]
       }
@@ -1755,11 +2129,17 @@ const CHALLENGES = {
     }
   ]
 };
-// Each type receives three randomly selected questions from its five-question bank.
+// Each type receives 3 randomly selected questions (2 standard + 1 reverse-scored) for a balanced 21-question quiz.
 function makeQuizSet() {
+  const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
   const selected = FEEDS.flatMap(group => {
-    const shuffled = [...group.items].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, 3).map(item => ({ ...item, type: group.type }));
+    const direct = shuffle(group.items.filter(item => !item.reverse));
+    const reversed = shuffle(group.items.filter(item => item.reverse));
+    const picked = [
+      ...direct.slice(0, 2),
+      ...reversed.slice(0, 1)
+    ];
+    return picked.map(item => ({ ...item, type: group.type }));
   });
-  return selected.sort(() => Math.random() - 0.5);
+  return shuffle(selected);
 }
